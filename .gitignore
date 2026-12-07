@@ -1,2 +1,9 @@
 .env
 **/.env
+node_modules/
+dist/
+logs
+*.log
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
