@@ -6,11 +6,17 @@ import { runPipeline } from './agent.js';
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(
-    cors({
-        origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-    })
-);
+const allowedOrigins = [
+    'http://localhost:5173',
+    'https://resume-analyzer-theta-nine-26.vercel.app',
+];
+
+app.use(cors({
+    origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+        callback(new Error('Not allowed by CORS'));
+    },
+}));
 app.use(express.json());
 
 app.post('/api/analyze', async (req, res) => {
