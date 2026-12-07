@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import './App.css';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
@@ -14,12 +14,24 @@ export default function App() {
   const [jobRole, setJobRole] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [slowLoading, setSlowLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
+  const isSubmittingRef = useRef(false);
 
   const handleAnalyze = async () => {
-    if (!resume.trim() || !jobDescription.trim()) {
+    if (isSubmittingRef.current || loading) return;
+
+    if (!resume.trim() && !jobDescription.trim()) {
       setError('Please provide both your resume and the target job description before analyzing.');
+      return;
+    }
+    if (!resume.trim()) {
+      setError('Please paste or upload your resume before analyzing.');
+      return;
+    }
+    if (!jobDescription.trim()) {
+      setError('Please paste the target job description before analyzing.');
       return;
     }
 
@@ -28,9 +40,15 @@ export default function App() {
       return;
     }
 
+    isSubmittingRef.current = true;
     setLoading(true);
+    setSlowLoading(false);
     setError('');
     setResult(null);
+
+    const coldStartTimer = setTimeout(() => {
+      setSlowLoading(true);
+    }, 6000);
 
     const contextHeader = [
       jobRole.trim() ? `Target Role: ${jobRole.trim()}` : '',
@@ -59,16 +77,36 @@ export default function App() {
         try {
           data = JSON.parse(raw);
         } catch {
+          if (!response.ok) {
+            throw new Error(`Server error (${response.status}). Please try again.`);
+          }
           throw new Error('Server returned an invalid JSON response.');
         }
       }
-      if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+
+      if (!response.ok) {
+        const serverMsg = typeof data?.error === 'string' && data.error.trim()
+          ? data.error.trim()
+          : `Server error (${response.status}). Please try again.`;
+        throw new Error(serverMsg);
+      }
+
       if (!raw) throw new Error('Server returned an empty response.');
 
       setResult(data); // { analysis, coverLetter }
     } catch (err) {
-      setError(err.message || 'Could not reach the server.');
+      const isNetworkError =
+        err?.name === 'TypeError' ||
+        /failed to fetch|networkerror|load failed/i.test(err?.message || '');
+      setError(
+        isNetworkError
+          ? 'The server may be waking up, please try again in a minute.'
+          : err?.message || 'The server may be waking up, please try again in a minute.'
+      );
     } finally {
+      clearTimeout(coldStartTimer);
+      isSubmittingRef.current = false;
+      setSlowLoading(false);
       setLoading(false);
     }
   };
@@ -90,6 +128,7 @@ export default function App() {
           companyName={companyName}
           setCompanyName={setCompanyName}
           loading={loading}
+          slowLoading={slowLoading}
           error={error}
           onAnalyze={handleAnalyze}
           onClearError={() => error && setError('')}

@@ -17,6 +17,7 @@ export default function AnalyzerSection({
   companyName,
   setCompanyName,
   loading,
+  slowLoading,
   error,
   onAnalyze,
   onClearError,
@@ -239,7 +240,11 @@ export default function AnalyzerSection({
               {loading ? (
                 <>
                   <span className="spinner" aria-hidden="true" />
-                  <span>Analyzing Resume &amp; Generating Cover Letter...</span>
+                  <span>
+                    {slowLoading
+                      ? 'Waking up the server, this can take up to a minute...'
+                      : 'Analyzing Resume & Generating Cover Letter...'}
+                  </span>
                 </>
               ) : (
                 <>

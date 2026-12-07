@@ -14,6 +14,9 @@ const model = new Gemini({
 const analyzerAgent = new LlmAgent({
     name: 'analyzer_agent',
     model,
+    generateContentConfig: {
+        temperature: 0.1,
+    },
     instruction: `You will receive a resume and a job description in the user's message.
 Compare them and reply in exactly this format:
 
@@ -38,13 +41,19 @@ Only use information that is actually in the resume. Do not invent anything.`,
 const writerAgent = new LlmAgent({
     name: 'writer_agent',
     model,
+    generateContentConfig: {
+        temperature: 0.2,
+    },
     instruction: `Write a concise, professional cover letter (about 250 words) for the job
 in the user's message, based on the resume in the user's message and this analysis:
 
 {analysis}
 
-Highlight the strengths. Handle the missing skills honestly by showing willingness to learn.
-Never invent experience, companies, or achievements that are not in the resume.
+Format rules:
+- Always start at the very top with the candidate's full name on the first line and a single contact line (email, phone, location, or links—only what is actually present in the resume) on the second line, followed by a blank line and then the greeting (e.g. "Dear Hiring Manager,").
+- If the resume does not contain the candidate's name, skip the header completely and start directly with the greeting instead of inventing a name or placeholder.
+- Highlight the strengths. Handle the missing skills honestly by showing willingness to learn.
+- Never invent experience, companies, contact details, or achievements that are not in the resume.
 Return only the cover letter text.`,
     outputKey: 'cover_letter',
 });
