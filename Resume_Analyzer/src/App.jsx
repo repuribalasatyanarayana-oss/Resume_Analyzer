@@ -6,7 +6,7 @@ import AnalyzerSection from './components/AnalyzerSection';
 import ResultsSection from './components/ResultsSection';
 import CoverLetterSection from './components/CoverLetterSection';
 
-const VITE_API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/analyze';
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 export default function App() {
   const [resume, setResume] = useState('');
@@ -20,6 +20,11 @@ export default function App() {
   const handleAnalyze = async () => {
     if (!resume.trim() || !jobDescription.trim()) {
       setError('Please provide both your resume and the target job description before analyzing.');
+      return;
+    }
+
+    if (!API_URL) {
+      setError('API URL is not configured (VITE_API_URL is missing).');
       return;
     }
 
@@ -39,7 +44,7 @@ export default function App() {
       : jobDescription.trim();
 
     try {
-      const response = await fetch(VITE_API_URL, {
+      const response = await fetch(`${API_URL}/api/analyze`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

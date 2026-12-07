@@ -9,15 +9,22 @@ const PORT = process.env.PORT || 3000;
 const allowedOrigins = [
     'http://localhost:5173',
     'https://resume-analyzer-theta-nine-26.vercel.app',
+    ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL.replace(/\/+$/, '')] : []),
 ];
 
 app.use(cors({
     origin: (origin, callback) => {
         if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
-        callback(new Error('Not allowed by CORS'));
+        const corsErr = new Error('Not allowed by CORS');
+        corsErr.status = 403;
+        callback(corsErr);
     },
 }));
 app.use(express.json());
+
+app.get('/', (req, res) => {
+    res.status(200).send('API is running');
+});
 
 app.post('/api/analyze', async (req, res) => {
     const { resume, jobDescription } = req.body ?? {};
